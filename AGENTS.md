@@ -6,7 +6,7 @@ The Site Crew loader: a licensed website-building plugin. The playbook loads fro
 
 ## Folders
 - `plugins/site-crew/` the Claude Code plugin. `plugins/impeccable/` the bundled design skill.
-- `grok/` the Grok Bot edition (`AGENTS.md`, bot description).
+- `Hermes/` the Hermes edition (`AGENTS.md`, bot description).
 - `dist/` built bundles; do not edit by hand.
 - `.claude-plugin/marketplace.json` installs the plugin.
 

@@ -28,26 +28,6 @@ Restart Claude Code, then say: "log in to Site Crew with key <your key>". After 
 2. Settings > Connectors > Add custom connector: paste your connector URL, name it Site Crew.
 3. New chat: "build me a website for ...".
 
-## Grok CLI / Grok Build
-
-```bash
-git clone https://github.com/tenlowga-cloud/site-crew
-```
-
-```bash
-cp -r site-crew/grok/.grok site-crew/grok/AGENTS.md /path/to/your-project/
-```
-
-```bash
-cd /path/to/your-project && python3 .grok/skills/site-crew/scripts/sitecrew.py login <your key>
-```
-
-Then `grok --trust`, pick `grok-4.7` with `/model`, and say "build me a website for ...".
-
-## Grok Bot
-
-One Bot. Follow `grok/BOT-DESCRIPTION.md`, give it the two skill folders, and add your connector URL as an MCP integration.
-
 ## First run
 
 The first time, Site Crew explains why it does each step and hands you a field guide at the end. After that it just builds. Say "teach me" or "just do it" to switch.

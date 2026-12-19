@@ -9,7 +9,7 @@
 ## Merge note
 
 <!-- All five lines, plain words. The merge is blocked until they are filled in.
-     Who is the seat or person who did the work (Maverick, Paddles, ELA, Tyler...). -->
+     Who is the seat or person who did the work (Maverick, Neon, Wrench, ELA, Tyler...). -->
 
 Who: 
 Why: 

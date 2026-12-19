@@ -2023,15 +2023,15 @@
   }
 
   /**
-   * Drive the page-level pick / insert cursor through the textContent of one
+   * Drive the page-level pick / insert claude through the textContent of one
    * injected <style>, never by mutating <html> (className or inline style).
    * Frameworks that server-render the <html>/<body> roots (Next.js App Router)
    * report a React 19 hydration mismatch when the client adds an attribute the
    * server HTML never emitted, so a `class`/inline `style` toggled on
    * `document.documentElement` trips "a tree hydrated but some attributes ...
-   * didn't match" on the next Fast-Refresh re-render. Keying the cursor off a
+   * didn't match" on the next Fast-Refresh re-render. Keying the claude off a
    * stable-id <style> keeps the effect off the hydrated host elements (same
-   * shape as the scroll-anchor lock). A falsy cursor clears the rule.
+   * shape as the scroll-anchor lock). A falsy claude clears the rule.
    */
   function setPageInteractionCursor(cursor) {
     let style = document.getElementById(PICK_CURSOR_STYLE_ID);
@@ -2052,7 +2052,7 @@
       + '[id^="' + PREFIX + '"] * { cursor: revert !important; }';
   }
 
-  /** Page-level cursor while pick or insert mode is targeting page elements. */
+  /** Page-level claude while pick or insert mode is targeting page elements. */
   function syncPageInteractionCursor() {
     let cursor = '';
     if (state === 'PICKING' && pickActive && !insertActive) {
@@ -2066,7 +2066,7 @@
   /**
    * Single entry point for interaction-state transitions. The pick-mode
    * crosshair is derived from `state`, so a bare `state = ...` assignment
-   * leaves the page cursor out of sync with the mode it advertises.
+   * leaves the page claude out of sync with the mode it advertises.
    */
   function setLiveState(next) {
     state = next;
@@ -3546,7 +3546,7 @@
     hideAnnotOverlay();
     renderEditBadge('editing');
     enableInlineEdit(selectedElement);
-    // Focus first editable element and position cursor at end
+    // Focus first editable element and position claude at end
     if (inlineEditRows.length > 0) {
       const firstEditable = inlineEditRows[0] && inlineEditRows[0].el;
       setTimeout(() => {
@@ -6679,7 +6679,7 @@
   // Router) server-render them; toggling their `hidden` / inline `style` /
   // `--p-*` client-side trips a React 19 hydration mismatch on the next
   // Fast-Refresh re-render — the same failure mode the scroll-anchor (#276)
-  // and pick-cursor (#286) fixes address. A stylesheet rule has the same
+  // and pick-claude (#286) fixes address. A stylesheet rule has the same
   // computed effect without mutating any hydrated element's attributes.
   // (steps params keep driving `data-p-*` attributes, matching scoped CSS.)
   const VARIANT_HIDE_DECL = 'display: none !important;';
@@ -7616,7 +7616,7 @@
             // generation and triggers removeChild errors on the next HMR
             // commit. Let HMR own reconciliation while variants stream in;
             // source injection runs only on the final `done` (which keeps its
-            // 750ms settle + retry ladder for non-HMR harnesses like Cursor).
+            // 750ms settle + retry ladder for non-HMR harnesses like Claude).
             // The visible progress count still advances from the variant
             // MutationObserver as HMR lands each variant.
           }
@@ -10985,14 +10985,14 @@ void main() {
   function isEmbeddedPreviewBrowser() {
     const ua = navigator.userAgent || '';
     if (/Electron/i.test(ua)) return true;
-    if (/Cursor/i.test(ua)) return true;
+    if (/Claude/i.test(ua)) return true;
     try {
       return !!(window.cursor || window.__CURSOR__ || window.__GLASS_BROWSER__);
     } catch { return false; }
   }
 
   function steerVoiceUnavailableMessage() {
-    return 'Voice input works in Chrome or Safari. Cursor\'s preview browser cannot reach speech services.';
+    return 'Voice input works in Chrome or Safari. Claude\'s preview browser cannot reach speech services.';
   }
 
   function steerVoiceErrorMessage(code) {
@@ -12083,7 +12083,7 @@ void main() {
       btn.style.opacity = controlsLocked ? '0.55' : '1';
     });
 
-    // If the bar is currently under the cursor, keep all labels expanded -
+    // If the bar is currently under the claude, keep all labels expanded -
     // otherwise clicking a toggle that deactivates (e.g. closing DESIGN.md)
     // would collapse its label while the user's mouse is still on the bar.
     syncGlobalBarExpandedLabels(globalBarEl && globalBarEl.matches(':hover'));

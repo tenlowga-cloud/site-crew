@@ -68,10 +68,10 @@ def http(method, path, body=None, token=None):
 def detect_client():
     if os.environ.get("CLAUDECODE") or os.environ.get("CLAUDE_CODE_ENTRYPOINT"):
         return "claude-code"
-    if os.environ.get("GROK_CLI") or "grok" in (os.environ.get("TERM_PROGRAM", "") + os.environ.get("_", "")).lower():
-        return "grok"
-    if os.environ.get("CURSOR_TRACE_ID"):
-        return "cursor"
+    if os.environ.get("HERMES_AGENT") or os.environ.get("HERMES_HOME"):
+        return "hermes"
+    if os.environ.get("GEMINI_CLI"):
+        return "gemini"
     return "shell"
 
 
