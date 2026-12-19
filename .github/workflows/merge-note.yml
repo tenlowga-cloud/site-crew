@@ -35,8 +35,8 @@ jobs:
             const NAG = '<!-- merge-note:nag -->';
             const RECORD = '<!-- merge-note:record -->';
 
-            // One field per line: "Who: Paddles". Markdown dressing is fine
-            // ("- **Who:** Paddles", "## Good"). Aliases match the retro rule
+            // One field per line: "Who: Maverick". Markdown dressing is fine
+            // ("- **Who:** Maverick", "## Good"). Aliases match the retro rule
             // already in claude-config (Good / Bad / Next).
             const FIELDS = [
               ['who',  /^(who|seat|done by|built by)$/i,                         2],

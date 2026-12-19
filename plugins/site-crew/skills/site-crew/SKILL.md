@@ -26,7 +26,7 @@ Stop. Do not build anything and do not try to rebuild the playbook from memory, 
 
 > "Site Crew is licensed and only runs with a key approved by its author. If you have one, I can set it up now: send it and I'll save it on this computer (or add the Site Crew connector with your key). If you don't, ask the person who shared Site Crew with you to request one from the author."
 
-With a key in hand: shell route, run `python3 <script> login <key>`; connector route, the person adds a custom connector with the URL the author sent them (Claude: Settings → Connectors → Add custom connector; Grok: add an MCP server with that URL).
+With a key in hand: shell route, run `python3 <script> login <key>`; connector route, the person adds a custom connector with the URL the author sent them (Claude: Settings → Connectors → Add custom connector; MCP-capable CLI agents: add an MCP server with that URL).
 
 ## 3. Rules for licensed content
 

@@ -27,7 +27,5 @@ IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
 DAMAGES OR OTHER LIABILITY ARISING FROM ITS USE.
 
 Third-party files keep their own licenses: Impeccable (plugins/impeccable/,
-vendor/impeccable-grok/, grok/.grok/skills/impeccable/,
-grok/.grok/agents/impeccable-*.md, grok/.grok/hooks/, dist/impeccable.skill)
 is Copyright Paul Bakaus, licensed under the Apache License 2.0. See
 THIRD_PARTY.md.
