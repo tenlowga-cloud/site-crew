@@ -1,12 +1,13 @@
 name: merge note
 
-# Every pull request carries a merge note: who did the work, why, what went
-# well, what went badly, and what to do next time. The check fails until the
-# note is filled in. On merge, the note is stamped on the request as one clean
-# record, and the team log in tenlowga-cloud/ai-agent-team (lessons/) picks it up.
+# Every pull request carries a full Merge Record v2: Who, What, Where, Started,
+# Completed, Why, Good, Bad, Next (getting closer to a one-shot prompt), and
+# Sign-off (AI agent sign-off). The check fails until all 10 fields are filled
+# in. On merge, the record is stamped on the PR as one clean table, and
+# tenlowga-cloud/ai-agent-team (lessons/merge-log.jsonl) collects it.
 #
-# This file is the same in every repo. The source is
-# tenlowga-cloud/ai-agent-team, lessons/kit/merge-note.yml. Change it there.
+# This file is the same in every repo. Canonical source:
+# tenlowga-cloud/ai-agent-team, lessons/kit/merge-note.yml.
 
 on:
   pull_request:
@@ -23,7 +24,7 @@ concurrency:
 
 jobs:
   merge-note:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/github-script@v7
@@ -36,16 +37,22 @@ jobs:
             const RECORD = '<!-- merge-note:record -->';
 
             // One field per line: "Who: Maverick". Markdown dressing is fine
-            // ("- **Who:** Maverick", "## Good"). Aliases match the retro rule
-            // already in claude-config (Good / Bad / Next).
+            // ("- **Who:** Maverick", "## Good"). Aliases preserve backward
+            // compatibility with existing retro rules across all repos.
             const FIELDS = [
-              ['who',  /^(who|seat|done by|built by)$/i,                         2],
-              ['why',  /^(why|reason)$/i,                                        8],
-              ['good', /^(good|went well|what went (well|good))$/i,              8],
-              ['bad',  /^(bad|went badly|what went (bad|badly|wrong))$/i,        2],
-              ['next', /^(next|next time|simplify|do differently( next time)?)$/i, 8],
+              ['who',       /^(who|seat|done by|built by)$/i,                                                       2, false],
+              ['what',      /^(what|deliverable|summary|what changed)$/i,                                           6, false],
+              ['where',     /^(where|repo|scope|location|files)$/i,                                                 3, false],
+              ['started',   /^(started|when started|start time|work started)$/i,                                    8, true],
+              ['completed', /^(completed|finished|when completed|end time|work completed)$/i,                       8, true],
+              ['why',       /^(why|reason)$/i,                                                                      8, false],
+              ['good',      /^(good|went well|what went (well|good))$/i,                                            6, false],
+              ['bad',       /^(bad|went badly|what went (bad|badly|wrong))$/i,                                      2, false],
+              ['next',      /^(next|next time|next \(one-shot\)|one-shot|one-shot next|simplify|do differently( next time)?)$/i, 8, false],
+              ['sign_off',  /^(sign-?off|ai sign-?off|agent sign-?off|signed off by)$/i,                            4, false],
             ];
             const EMPTY = /^(tbd|todo|\?+|\.+|-+|fill( this| me)?( in)?|xxx+|<[^>]*>)$/i;
+            const DATE_RE = /\d{4}-\d{2}-\d{2}/;
 
             function parse(text) {
               const out = {};
@@ -53,8 +60,8 @@ jobs:
               const clean = (text || '').replace(/<!--[\s\S]*?-->/g, '');
               for (const raw of clean.split(/\r?\n/)) {
                 const line = raw.replace(/^[\s>*_#-]+/, '').trim();
-                const m = line.match(/^\**\s*([A-Za-z ]{2,40}?)\s*\**\s*:\s*\**\s*(.*)$/);
-                const head = !m && raw.match(/^#{1,6}\s*([A-Za-z ]{2,40}?)\s*:?\s*$/);
+                const m = line.match(/^\**\s*([A-Za-z0-9 ()-]{2,40}?)\s*\**\s*:\s*\**\s*(.*)$/);
+                const head = !m && raw.match(/^#{1,6}\s*([A-Za-z0-9 ()-]{2,40}?)\s*:?\s*$/);
                 let key = null, rest = '';
                 if (m || head) {
                   const label = (m ? m[1] : head[1]).trim();
@@ -68,10 +75,13 @@ jobs:
               }
               return out;
             }
+
             function missing(note) {
-              return FIELDS.filter(([k, , min]) => {
+              return FIELDS.filter(([k, , min, needDate]) => {
                 const v = (note[k] || '').trim();
-                return v.length < min || EMPTY.test(v);
+                if (v.length < min || EMPTY.test(v)) return true;
+                if (needDate && !DATE_RE.test(v)) return true;
+                return false;
               }).map(([k]) => k);
             }
 
@@ -83,11 +93,16 @@ jobs:
             const mine = (marker) => comments.find(c => (c.body || '').includes(marker));
 
             const template = [
-              'Who: <the seat or person who did the work>',
-              'Why: <the reason this change exists>',
+              'Who: <seat or person who did the work>',
+              'What: <one-line summary of what changed>',
+              'Where: <org/repo, branch, and main files or system>',
+              'Started: <YYYY-MM-DD HH:MM MT>',
+              'Completed: <YYYY-MM-DD HH:MM MT>',
+              'Why: <reason this change exists>',
               'Good: <what went well>',
-              'Bad: <what went badly or slowed it down. "Nothing" is fine if true>',
-              'Next: <what to do differently so the next one is faster>',
+              'Bad: <what went badly or slowed it down. "None" is fine if true>',
+              'Next: <how to get closer to a one-shot prompt next time>',
+              'Sign-off: <Agent name | Model | Proof/checks | YYYY-MM-DD HH:MM MT>',
             ].join('\n');
 
             if (action !== 'closed') {
@@ -96,55 +111,61 @@ jobs:
               const nag = mine(NAG);
               if (!gaps.length) {
                 if (nag) await github.rest.issues.deleteComment({ owner, repo, comment_id: nag.id });
-                core.notice('Merge note is complete.');
+                core.notice('Merge note v2 is complete.');
                 return;
               }
-              const body = `${NAG}\n**This cannot merge yet.** The merge note is missing: **${gaps.join(', ')}**.\n\n` +
-                `Edit the description of this pull request and add these five lines, in plain words:\n\n` +
-                '```\n' + template + '\n```\n\n' +
-                `The check runs again when you save. Rule: \`tenlowga-cloud/ai-agent-team\`, AGENTS.md, "Every merge leaves a merge note".`;
+              const body = `${NAG}\n**This cannot merge yet.** The merge note is missing or incomplete: **${gaps.join(', ')}**.\n\nAdd or update \`## Merge note\` in the PR description (use \`YYYY-MM-DD HH:MM MT\` for Started/Completed):\n\n\`\`\`\n${template}\n\`\`\``;
               if (nag) await github.rest.issues.updateComment({ owner, repo, comment_id: nag.id, body });
               else await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body });
-              core.setFailed(`Merge note missing: ${gaps.join(', ')}. Add Who / Why / Good / Bad / Next lines to the pull request description.`);
+              core.setFailed(`Merge note missing: ${gaps.join(', ')}. Add all 10 Merge Record v2 fields to the PR description.`);
               return;
             }
 
-            // Closed. Only a merge gets a record.
+            // Closed. Only a merge gets a permanent record.
             if (!pr.merged) return;
 
             // A retro comment posted at merge time beats the description: it is the newer word.
             for (const c of comments) {
               if ((c.body || '').includes(RECORD) || (c.body || '').includes(NAG)) continue;
               const fromComment = parse(c.body);
-              for (const k of ['good', 'bad', 'next']) if (fromComment[k]) note[k] = fromComment[k];
-              if (fromComment.who) note.who = fromComment.who;
-              if (fromComment.why) note.why = fromComment.why;
+              for (const [k] of FIELDS) {
+                if (fromComment[k]) note[k] = fromComment[k];
+              }
             }
+
             const gaps = isBot ? [] : missing(note);
             const hours = ((new Date(pr.merged_at) - new Date(pr.created_at)) / 36e5).toFixed(1);
-            const show = (k) => (note[k] && note[k].trim()) || (isBot ? 'n/a (bot)' : '**MISSING**');
+            const cell = (v) => String(v || '').replace(/\|/g, '/').replace(/\r?\n/g, ' ').trim();
+            const show = (k) => cell(note[k]) || (isBot ? 'n/a (bot)' : '**MISSING**');
             const record = [
               RECORD,
               `### Merge record`,
               `| | |`,
               `|---|---|`,
               `| Who did it | ${show('who')} |`,
-              `| What | ${pr.title.replace(/\|/g, '/')} |`,
+              `| What | ${cell(note.what) || cell(pr.title)} |`,
+              `| Where | ${show('where')} |`,
+              `| Started | ${show('started')} |`,
+              `| Completed | ${show('completed')} |`,
               `| Why | ${show('why')} |`,
               `| Went well | ${show('good')} |`,
               `| Went badly | ${show('bad')} |`,
-              `| Next time | ${show('next')} |`,
+              `| Next (one-shot) | ${show('next')} |`,
+              `| AI sign-off | ${show('sign_off')} |`,
               `| Opened by | @${pr.user.login} |`,
               `| Merged by | @${(pr.merged_by || {}).login || 'unknown'} |`,
               `| Size | ${pr.changed_files} files, +${pr.additions} / -${pr.deletions} |`,
               `| Open for | ${hours} hours |`,
               gaps.length ? `\n**Merged without a full note.** Missing: ${gaps.join(', ')}. This goes in the team log as a miss.` : '',
             ].join('\n').replace(/\|\s*\n/g, '|\n');
+
             const old = mine(RECORD);
             if (old) await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body: record });
             else await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body: record });
+
             const nag = mine(NAG);
             if (nag) await github.rest.issues.deleteComment({ owner, repo, comment_id: nag.id });
+
             try {
               await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number,
                 labels: [gaps.length ? 'merge-note-missing' : 'merge-note'] });
